@@ -1,0 +1,98 @@
+🟢 PHASE 1: Foundation (Week 1)
+Step 1: Freeze the Scope
+
+Decide only ONE welfare scheme initially (example):
+
+PMAY
+
+Old Age Pension
+
+Scholarship Scheme
+
+➡️ This avoids confusion later.
+
+Step 2: Define Inputs & Outputs
+
+Create a shared Google Doc / Notion page:
+
+Inputs:
+
+Age
+
+Income
+
+Family size
+
+Employment
+
+Land owned
+
+Previous benefit history
+
+Outputs:
+
+Eligibility (Yes / No)
+
+Risk Score (0–100)
+
+Reason (rule violated / anomaly detected)
+
+🟡 PHASE 2: Parallel Development (Weeks 2–3)
+You (ML side):
+
+Generate synthetic dataset
+
+5,000–10,000 records
+
+Train:
+
+TabTransformer → eligibility
+
+Autoencoder → anomaly score
+
+Save models (.pkl / .pt)
+
+Build prediction APIs
+
+Teammate:
+
+Build rule engine (Python)
+
+Setup backend + database
+
+Start mobile UI screens
+
+👉 Both of you work independently but aligned
+
+🔵 PHASE 3: Integration (Week 4)
+
+ML APIs connected to backend
+
+Rule engine combines:
+
+Final Decision = Model Output + Rule Validation + Risk Score
+
+
+Mobile app shows:
+
+Decision
+
+Risk bar
+
+Explanation text
+
+🔴 PHASE 4: Testing & Documentation (Week 5)
+
+Test edge cases
+
+Add screenshots
+
+Write:
+
+Problem statement
+
+Architecture
+
+Models used
+
+Results
