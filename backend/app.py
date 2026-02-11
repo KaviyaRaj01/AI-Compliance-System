@@ -4,8 +4,13 @@ import torch
 import torch.nn as nn
 import joblib
 from pytorch_tabular import TabularModel
+from rule_engine import check_rules
+
+from flask_cors import CORS
+
 
 app = Flask(__name__)
+CORS(app)
 
 # =========================
 # 1. Load Eligibility Model
@@ -13,6 +18,7 @@ app = Flask(__name__)
 eligibility_model = TabularModel.load_model(
     "ml_models/tabtransformer_model"
 )
+
 
 # =========================
 # 2. Load Autoencoder
@@ -88,15 +94,31 @@ def predict():
     else:
         risk_level = "Low"
 
+    rule_passed, rule_reasons = check_rules(data)
+    if not rule_passed:
+        final_decision = "REJECTED (Rule Violation)"
+    elif eligible == 1 and risk_level == "Low":
+        final_decision = "APPROVED"
+    elif eligible == 1 and risk_level != "Low":
+        final_decision = "MANUAL REVIEW"
+    else:
+        final_decision = "REJECTED"
+
+
     return jsonify({
-        "eligible": "Yes" if eligible == 1 else "No",
-        "eligibility_probability": round(probability, 2),
-        "risk_score": round(risk_score, 2),
-        "risk_level": risk_level
-    })
+    "eligible": "Yes" if eligible == 1 else "No",
+    "eligibility_probability": round(probability, 2),
+    "risk_score": round(risk_score, 2),
+    "risk_level": risk_level,
+    "rule_check": "Passed" if rule_passed else "Failed",
+    "rule_reasons": rule_reasons,
+    "final_decision": final_decision
+})
+
 
 # =========================
 # 4. Run Server
 # =========================
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=True)
+
