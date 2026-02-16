@@ -83,7 +83,7 @@ def predict():
     eligible = int(eligibility_result["eligible_prediction"].iloc[0])
     probability = float(
         eligibility_result[
-            "eligible_1_probability" if eligible == 1 else "eligible_0_probability"
+            "eligible_1_probability"
         ].iloc[0]
     )
 
@@ -102,7 +102,7 @@ def predict():
         error = torch.mean((tensor - recon) ** 2).item()
 
     # normalize risk score
-    risk_score = min(error * 10, 1.0)
+    risk_score = min(error/5, 1.0)
 
     if risk_score > 0.7:
         risk_level = "High"
