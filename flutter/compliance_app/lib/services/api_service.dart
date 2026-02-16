@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 class ApiService {
   // Change this to your computer's local IP address (run: ipconfig)
   // Should be something like: 192.168.x.x or 10.x.x.x
-  static const String baseURL = "http://10.107.220.181:5000"; // CHANGE THIS IP
+  static const String baseURL = "http://10.123.238.52:5000"; // CHANGE THIS IP
 
   static Future<Map<String, dynamic>> predict(Map data) async {
     final url = Uri.parse("$baseURL/predict");
