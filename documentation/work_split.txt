@@ -1,0 +1,79 @@
+Team Work Split (Team of 2)
+🔹 Member 1 (You – AI / ML Lead + Integration)
+
+Focus: Intelligence & decision-making part
+You already like ML/DL, so this fits you well.
+
+Responsibilities:
+
+Dataset preparation
+
+Generate / clean beneficiary socioeconomic dataset
+
+Feature selection (income, age, family size, assets, etc.)
+
+Eligibility Prediction Model
+
+Implement TabTransformer
+
+Train and evaluate eligibility prediction
+
+Output: Eligible / Not Eligible + probability
+
+Fraud / Misuse Detection
+
+Implement Deep Autoencoder
+
+Detect abnormal beneficiary patterns
+
+Generate risk score
+
+Model APIs
+
+Expose trained models using Flask / FastAPI
+
+APIs: /predict_eligibility, /detect_fraud
+
+Explainability
+
+Feature importance / attention insights (simple level is enough)
+
+🔹 Member 2 (System + App Lead)
+
+Focus: Rules, backend, mobile app
+
+Responsibilities:
+
+Rule-Based Engine
+
+Encode official scheme rules
+
+Age limits, income caps, caste/category, region, etc.
+
+Final compliance decision logic
+
+Backend & Database
+
+User data storage (beneficiaries, schemes)
+
+Store risk scores and decisions
+
+Mobile Application
+
+Beneficiary data input forms
+
+Result display (Eligible / Risk score / Reason)
+
+Simple UI (Flutter / React Native)
+
+Integration
+
+Connect mobile app → backend → ML APIs
+
+Display final compliance output
+
+Documentation & Demo
+
+Screenshots, flow diagrams
+
+Final demo flow

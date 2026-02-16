@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 
 class ApiService {
   static Future<Map<String, dynamic>> predict(Map data) async {
-    final url = Uri.parse("http://10.107.220.181:5000/predict");
+    final url = Uri.parse("http://10.107.166.37:5000/predict");
 
 
     final response = await http.post(
