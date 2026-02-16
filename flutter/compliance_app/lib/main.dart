@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/form_page.dart';
+import 'screens/home_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -157,7 +157,7 @@ class MyApp extends StatelessWidget {
       ),
       
       themeMode: ThemeMode.system, // Adapts to system theme
-      home: const FormPage(),
+      home: const HomePage(),
     );
   }
 }

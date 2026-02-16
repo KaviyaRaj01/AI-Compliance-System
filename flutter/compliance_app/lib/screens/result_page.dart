@@ -57,12 +57,18 @@ class _ResultPageState extends State<ResultPage> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  Color _getStatusColor(bool eligible, ColorScheme colorScheme) {
-    return eligible ? colorScheme.tertiary : colorScheme.error;
+  Color _getDecisionColor(String decision, ColorScheme colorScheme) {
+    final lower = decision.toLowerCase();
+    if (lower.contains('approved')) return colorScheme.tertiary;
+    if (lower.contains('manual')) return Colors.orange;
+    return colorScheme.error;
   }
 
-  IconData _getStatusIcon(bool eligible) {
-    return eligible ? Icons.check_circle : Icons.cancel;
+  IconData _getDecisionIcon(String decision) {
+    final lower = decision.toLowerCase();
+    if (lower.contains('approved')) return Icons.check_circle;
+    if (lower.contains('manual')) return Icons.schedule;
+    return Icons.cancel;
   }
 
   Color _getRiskColor(String riskLevel, ColorScheme colorScheme) {
@@ -78,209 +84,66 @@ class _ResultPageState extends State<ResultPage> with TickerProviderStateMixin {
     }
   }
 
-  Widget _buildResultHeader() {
+  Widget _buildDecisionSummaryCard() {
     final colorScheme = Theme.of(context).colorScheme;
-    final bool eligible = widget.result["eligible"] == "Yes" || 
-                          widget.result["eligible"] == true;
+    final textTheme = Theme.of(context).textTheme;
+    
+    final finalDecision = widget.result["final_decision"]?.toString() ?? "Unknown";
+    final decisionSummary = widget.result["decision_summary"] as Map<String, dynamic>? ?? {};
     
     return ScaleTransition(
       scale: _scaleAnimation,
       child: Container(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              _getStatusColor(eligible, colorScheme),
-              _getStatusColor(eligible, colorScheme).withOpacity(0.7),
+              _getDecisionColor(finalDecision, colorScheme),
+              _getDecisionColor(finalDecision, colorScheme).withOpacity(0.7),
             ],
           ),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
         ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                _getStatusIcon(eligible),
-                size: 64,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              eligible ? 'Eligible!' : 'Not Eligible',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              eligible
-                  ? 'Congratulations! You qualify for the scheme.'
-                  : 'Unfortunately, you do not meet the criteria.',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.white.withOpacity(0.9),
-                  ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMetricCard({
-    required String label,
-    required String value,
-    required IconData icon,
-    Color? valueColor,
-    Widget? trailing,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    
-    return Card(
-      elevation: 0,
-      color: colorScheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                icon,
-                color: colorScheme.onPrimaryContainer,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    value,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: valueColor ?? colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-            if (trailing != null) trailing,
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProbabilityIndicator() {
-    final colorScheme = Theme.of(context).colorScheme;
-    final probability = widget.result["eligibility_probability"] is String
-        ? double.tryParse(widget.result["eligibility_probability"]) ?? 0.0
-        : (widget.result["eligibility_probability"] as num).toDouble();
-    
-    final percentage = (probability * 100).toInt();
-    
-    return Card(
-      elevation: 0,
-      color: colorScheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Eligibility Probability',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                Text(
-                  '$percentage%',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: probability,
-                minHeight: 12,
-                backgroundColor: colorScheme.surfaceContainerHigh,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  colorScheme.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRiskIndicator() {
-    final colorScheme = Theme.of(context).colorScheme;
-    final riskScore = widget.result["risk_score"] is String
-        ? double.tryParse(widget.result["risk_score"]) ?? 0.0
-        : (widget.result["risk_score"] as num).toDouble();
-    final riskLevel = widget.result["risk_level"]?.toString() ?? "Unknown";
-    
-    return Card(
-      elevation: 0,
-      color: colorScheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Risk Assessment',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: _getRiskColor(riskLevel, colorScheme).withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(20),
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(
-                    riskLevel.toUpperCase(),
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: _getRiskColor(riskLevel, colorScheme),
+                  child: Icon(
+                    _getDecisionIcon(finalDecision),
+                    size: 32,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        decisionSummary['message'] ?? finalDecision,
+                        style: textTheme.headlineSmall?.copyWith(
+                          color: Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        decisionSummary['description'] ?? '',
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: Colors.white.withOpacity(0.85),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -288,22 +151,181 @@ class _ResultPageState extends State<ResultPage> with TickerProviderStateMixin {
             const SizedBox(height: 16),
             Row(
               children: [
-                Text(
-                  'Score: ',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                Expanded(
+                  child: _buildDecisionMetric(
+                    'Eligibility',
+                    widget.result['eligibility']?['eligible'] ?? 'N/A',
+                    Icons.check_box,
+                    Colors.white.withOpacity(0.9),
+                  ),
                 ),
-                Text(
-                  riskScore.toStringAsFixed(4),
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildDecisionMetric(
+                    'Rule Check',
+                    widget.result['rule_compliance']?['rule_check'] ?? 'N/A',
+                    Icons.rule,
+                    Colors.white.withOpacity(0.9),
+                  ),
                 ),
               ],
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildDecisionMetric(
+    String label,
+    String value,
+    IconData icon,
+    Color textColor,
+  ) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: textColor),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: textColor.withOpacity(0.7),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                value,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: textColor,
+                  fontWeight: FontWeight.bold,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionCard({
+    required String title,
+    required IconData icon,
+    required List<Widget> children,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: colorScheme.onPrimaryContainer,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  title,
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFactorItem({
+    required String text,
+    required bool isPositive,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final color = isPositive ? colorScheme.tertiary : colorScheme.error;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            child: Icon(
+              isPositive ? Icons.add_circle : Icons.remove_circle,
+              size: 20,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: textTheme.bodyMedium,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRuleItem({
+    required String text,
+    required bool passed,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final color = passed ? colorScheme.tertiary : colorScheme.error;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 2),
+            child: Icon(
+              passed ? Icons.check_circle : Icons.cancel,
+              size: 20,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: textTheme.bodyMedium?.copyWith(
+                color: passed
+                    ? colorScheme.onSurface
+                    : colorScheme.error.withOpacity(0.8),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -311,7 +333,27 @@ class _ResultPageState extends State<ResultPage> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final finalDecision = widget.result["final_decision"]?.toString() ?? "Unknown";
+    final textTheme = Theme.of(context).textTheme;
+
+    // Extract data from result with proper null checking
+    final eligibility = widget.result["eligibility"] as Map<String, dynamic>? ?? {};
+    final riskAssessment = widget.result["risk_assessment"] as Map<String, dynamic>? ?? {};
+    final ruleCompliance = widget.result["rule_compliance"] as Map<String, dynamic>? ?? {};
+    final contributingFactors = widget.result["contributing_factors"] as Map<String, dynamic>? ?? {};
+
+    final positiveFactors = contributingFactors["positive_factors"] as List<dynamic>? ?? [];
+    final negativeFactors = contributingFactors["negative_factors"] as List<dynamic>? ?? [];
+    final passedRules = ruleCompliance["passed_rules"] as List<dynamic>? ?? [];
+    final failedRules = ruleCompliance["failed_rules"] as List<dynamic>? ?? [];
+
+    final riskLevel = riskAssessment["risk_level"]?.toString() ?? "Unknown";
+    final riskScore = riskAssessment["risk_score"] is String
+        ? double.tryParse(riskAssessment["risk_score"] as String) ?? 0.0
+        : (riskAssessment["risk_score"] as num?)?.toDouble() ?? 0.0;
+
+    final eligibilityProb = eligibility["eligibility_probability"] is String
+        ? double.tryParse(eligibility["eligibility_probability"] as String) ?? 0.0
+        : (eligibility["eligibility_probability"] as num?)?.toDouble() ?? 0.0;
     
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -327,7 +369,7 @@ class _ResultPageState extends State<ResultPage> with TickerProviderStateMixin {
             elevation: 0,
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
-                'Assessment Results',
+                'Eligibility Assessment Results',
                 style: TextStyle(
                   color: colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
@@ -336,7 +378,7 @@ class _ResultPageState extends State<ResultPage> with TickerProviderStateMixin {
               titlePadding: const EdgeInsets.only(left: 56, bottom: 16),
             ),
           ),
-          
+
           // Content
           SliverToBoxAdapter(
             child: SlideTransition(
@@ -346,61 +388,232 @@ class _ResultPageState extends State<ResultPage> with TickerProviderStateMixin {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Main Status Card
-                    _buildResultHeader(),
-                    
+                    // ==================== DECISION SUMMARY CARD ====================
+                    _buildDecisionSummaryCard(),
                     const SizedBox(height: 24),
-                    
-                    // Probability Indicator
-                    _buildProbabilityIndicator(),
-                    
-                    const SizedBox(height: 12),
-                    
-                    // Risk Indicator
-                    _buildRiskIndicator(),
-                    
-                    const SizedBox(height: 12),
-                    
-                    // Final Decision Card
-                    _buildMetricCard(
-                      label: 'Final Decision',
-                      value: finalDecision,
-                      icon: Icons.gavel,
-                      valueColor: finalDecision.toLowerCase().contains('approve')
-                          ? colorScheme.tertiary
-                          : colorScheme.error,
+
+                    // ==================== KEY METRICS ROW ====================
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Card(
+                            elevation: 0,
+                            color: colorScheme.surfaceContainerHighest,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Eligibility',
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    eligibilityProb.toStringAsFixed(2),
+                                    style: textTheme.headlineSmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Probability',
+                                    style: textTheme.labelSmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Card(
+                            elevation: 0,
+                            color: colorScheme.surfaceContainerHighest,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Risk Level',
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    riskLevel.toUpperCase(),
+                                    style: textTheme.headlineSmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: _getRiskColor(riskLevel, colorScheme),
+                                    ),
+                                  ),
+                                  Text(
+                                    riskScore.toStringAsFixed(2),
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    
-                    const SizedBox(height: 32),
-                    
-                    // Info Card
+                    const SizedBox(height: 24),
+
+                    // ==================== RISK ASSESSMENT SECTION ====================
+                    _buildSectionCard(
+                      title: 'Risk Assessment',
+                      icon: Icons.security,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: _getRiskColor(riskLevel, colorScheme).withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                riskAssessment["risk_explanation"]?.toString() ?? "Risk assessment completed",
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                riskAssessment["risk_detail"]?.toString() ?? "",
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // ==================== CONTRIBUTING FACTORS SECTION ====================
+                    if (positiveFactors.isNotEmpty || negativeFactors.isNotEmpty)
+                      _buildSectionCard(
+                        title: 'Contributing Factors',
+                        icon: Icons.insights,
+                        children: [
+                          if (positiveFactors.isNotEmpty) ...[
+                            Text(
+                              '✅ Positive Factors',
+                              style: textTheme.titleMedium?.copyWith(
+                                color: colorScheme.tertiary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ...positiveFactors.map((factor) {
+                              return _buildFactorItem(
+                                text: factor.toString(),
+                                isPositive: true,
+                              );
+                            }).toList(),
+                            if (negativeFactors.isNotEmpty) const SizedBox(height: 16),
+                          ],
+                          if (negativeFactors.isNotEmpty) ...[
+                            Text(
+                              '❌ Negative Factors',
+                              style: textTheme.titleMedium?.copyWith(
+                                color: colorScheme.error,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ...negativeFactors.map((factor) {
+                              return _buildFactorItem(
+                                text: factor.toString(),
+                                isPositive: false,
+                              );
+                            }).toList(),
+                          ],
+                        ],
+                      ),
+                    const SizedBox(height: 24),
+
+                    // ==================== RULE COMPLIANCE SECTION ====================
+                    if (passedRules.isNotEmpty || failedRules.isNotEmpty)
+                      _buildSectionCard(
+                        title: 'Rule Compliance',
+                        icon: Icons.rule,
+                        children: [
+                          if (passedRules.isNotEmpty) ...[
+                            Text(
+                              'Passed Rules',
+                              style: textTheme.titleMedium?.copyWith(
+                                color: colorScheme.tertiary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ...passedRules.map((rule) {
+                              return _buildRuleItem(
+                                text: rule.toString(),
+                                passed: true,
+                              );
+                            }).toList(),
+                            if (failedRules.isNotEmpty) const SizedBox(height: 16),
+                          ],
+                          if (failedRules.isNotEmpty) ...[
+                            Text(
+                              'Failed Rules',
+                              style: textTheme.titleMedium?.copyWith(
+                                color: colorScheme.error,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ...failedRules.map((rule) {
+                              return _buildRuleItem(
+                                text: rule.toString(),
+                                passed: false,
+                              );
+                            }).toList(),
+                          ],
+                        ],
+                      ),
+                    const SizedBox(height: 24),
+
+                    // ==================== INFO CARD ====================
                     Card(
                       color: colorScheme.tertiaryContainer,
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(
-                              Icons.lightbulb_outline,
+                              Icons.info_outline,
                               color: colorScheme.onTertiaryContainer,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                'This assessment is based on multiple factors including your personal, economic, and educational details.',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: colorScheme.onTertiaryContainer,
-                                    ),
+                                'This assessment is based on comprehensive analysis of your application through rule-based evaluation and machine learning models for fraud detection and eligibility prediction.',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onTertiaryContainer,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    
                     const SizedBox(height: 24),
-                    
-                    // Action Buttons
+
+                    // ==================== ACTION BUTTONS ====================
                     Row(
                       children: [
                         Expanded(
@@ -420,7 +633,6 @@ class _ResultPageState extends State<ResultPage> with TickerProviderStateMixin {
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: () {
-                              // Share functionality can be added here
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: const Text('Share functionality coming soon'),
@@ -443,7 +655,6 @@ class _ResultPageState extends State<ResultPage> with TickerProviderStateMixin {
                         ),
                       ],
                     ),
-                    
                     const SizedBox(height: 24),
                   ],
                 ),

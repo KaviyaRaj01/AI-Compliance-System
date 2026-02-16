@@ -1,0 +1,315 @@
+USER FLOW VISUALIZATION
+========================
+
+FLOW 1: NEW APPLICATION FLOW
+============================
+
+App Launch
+    ↓
+HomePage
+├── Hero Section
+│   └── "Check Eligibility" Button
+├── About Section
+├── Eligibility Criteria Section (from /scholarship-details)
+├── Benefits Section
+├── Required Documents Section
+└── CTA Section
+    ↓
+    [User taps "Check Eligibility"]
+    ↓
+FormPage
+├── Personal Information
+│   ├── Age
+│   ├── Gender
+│   └── Region
+├── Economic Information
+│   ├── Annual Income
+│   ├── Land Owned
+│   └── Previous Benefits
+└── Educational Information
+    ├── Education Level
+    ├── Institution Type
+    └── Category
+    ↓
+    [User submits form]
+    ↓
+ResultPage
+├── Decision Summary Card
+│   ├── Final Decision (APPROVED / MANUAL REVIEW / REJECTED)
+│   ├── Message and Description
+│   └── Eligibility & Rule Status
+├── Key Metrics (Eligibility Probability & Risk Level)
+├── Risk Assessment Section
+│   ├── Risk Explanation Message
+│   └── Risk Detail
+├── Contributing Factors Section
+│   ├── Positive Factors ✅
+│   └── Negative Factors ❌
+├── Rule Compliance Section
+│   ├── Passed Rules ✓
+│   └── Failed Rules ✗
+└── Action Buttons
+    ├── "Check Again" → Back to FormPage
+    └── "Share" → Share Results
+
+
+DECISION OUTCOMES & VISUAL FLOWS
+=================================
+
+OUTCOME 1: APPROVED (Low Risk, All Rules Pass)
+───────────────────────────────────────────────
+
+ResultPage Appearance:
+┌─────────────────────────────────────────┐
+│  Decision Summary (GREEN GRADIENT)      │
+│  ✅ Congratulations! Approved!           │
+│  Eligibility: Yes | Rules: Passed       │
+└─────────────────────────────────────────┘
+│  Probability: 0.87  | Risk: Low (0.15)  │
+└─────────────────────────────────────────┘
+│  Risk Assessment (GREEN)                │
+│  ✓ Profile matches historical normal    │
+│  applicants                             │
+└─────────────────────────────────────────┘
+│  Contributing Factors:                  │
+│  ✅ Very low annual income              │
+│  ✅ Large family size                   │
+│  ✅ Belongs to reserved category        │
+│  ✅ First-time scholarship applicant    │
+└─────────────────────────────────────────┘
+
+
+OUTCOME 2: MANUAL REVIEW (High Eligibility but Medium/High Risk)
+─────────────────────────────────────────────────────────────────
+
+ResultPage Appearance:
+┌─────────────────────────────────────────┐
+│  Decision Summary (ORANGE GRADIENT)     │
+│  ⏱ Application Under Review              │
+│  Eligibility: Yes | Rules: Passed       │
+└─────────────────────────────────────────┘
+│  Probability: 0.76  | Risk: Medium (0.52)
+└─────────────────────────────────────────┘
+│  Risk Assessment (ORANGE)               │
+│  ⚠ Slight deviation from normal         │
+│  applicant patterns                     │
+│  ℹ Specific feature combinations with   │
+│  potential inconsistencies noted        │
+└─────────────────────────────────────────┘
+│  Contributing Factors:                  │
+│  ✅ Belongs to reserved category        │
+│  ❌ Income close to maximum limit       │
+│  ❌ Multiple previous scholarships      │
+└─────────────────────────────────────────┘
+│  Rule Compliance:                       │
+│  ✓ All eligibility rules passed         │
+│  ℹ Application requires manual review   │
+│  due to risk profile                    │
+└─────────────────────────────────────────┘
+
+
+OUTCOME 3: REJECTED (Rule Violation)
+─────────────────────────────────────
+
+ResultPage Appearance:
+┌─────────────────────────────────────────┐
+│  Decision Summary (RED GRADIENT)        │
+│  ✗ Application Rejected                 │
+│  Eligibility: No | Rules: Failed        │
+└─────────────────────────────────────────┘
+│  Probability: 0.32  | Risk: High (0.78) │
+└─────────────────────────────────────────┘
+│  Risk Assessment (RED)                  │
+│  ✗ STRONG deviation from typical       │
+│  historical patterns                    │
+└─────────────────────────────────────────┘
+│  Contributing Factors:                  │
+│  ❌ Income exceeds maximum limit        │
+│  ❌ Land ownership exceeds limit        │
+│  ❌ Significant land ownership          │
+└─────────────────────────────────────────┘
+│  Rule Compliance:                       │
+│  ✗ Income (₹250,000) exceeds the        │
+│    limit (₹200,000)                     │
+│  ✗ Land owned (3.5 acres) exceeds the   │
+│    limit (2 acres)                      │
+│  ✗ Too many previous benefits taken     │
+└─────────────────────────────────────────┘
+
+
+DATA FLOW ARCHITECTURE
+======================
+
+┌──────────────────────────────────────────────────────┐
+│                    Flutter App                        │
+└──────────────────────────────────────────────────────┘
+           ↓                              ↓
+    ┌──────────────┐           ┌──────────────────┐
+    │ HomePage     │           │  FormPage        │
+    │ (Reads rules)│           │  (User Input)    │
+    └──────────────┘           └──────────────────┘
+           ↓                              ↓
+    GET /scholarship-details      POST /predict
+           ↓                              ↓
+┌──────────────────────────────────────────────────────┐
+│              Flask Backend (app.py)                  │
+└──────────────────────────────────────────────────────┘
+    ↓                      ↓                      ↓
+┌──────────────┐  ┌──────────────────┐  ┌──────────────┐
+│ scholarship  │  │  rule_engine     │  │  ML Models   │
+│ _config.py   │  │  (Explained Ai)  │  │ (Predictions)│
+└──────────────┘  └──────────────────┘  └──────────────┘
+    ↓                      ↓                      ↓
+[Thresholds]   [Rules + Explanations]   [Eligibility]
+[Messages]     [Factors Analysis]       [Risk Score]
+[Coverage]     [Decision Logic]         [Classification]
+
+
+REQUEST/RESPONSE EXAMPLES
+=========================
+
+REQUEST: GET /scholarship-details
+─────────────────────────────────
+No body required
+
+RESPONSE:
+{
+  "name": "National Merit Scholarship...",
+  "annual_benefit_amount": 50000,
+  "eligibility_criteria": {
+    "income_limit": {
+      "value": 200000,
+      "unit": "INR"
+    },
+    ...
+  }
+}
+
+
+REQUEST: POST /predict
+──────────────────────
+{
+  "age": 22,
+  "annual_income": 100000,
+  "family_size": 6,
+  "institution_type": "Government",
+  "category": "SC",
+  "land_owned": 0.5,
+  "previous_benefits": 0,
+  "education_level": "Undergraduate",
+  "region_type": "Rural",
+  "gender": "Female",
+  "benefit_amount_last_year": 0
+}
+
+RESPONSE:
+{
+  "final_decision": "APPROVED",
+  "decision_summary": {
+    "message": "Congratulations! Your application has been approved.",
+    "description": "You meet all eligibility criteria..."
+  },
+  "eligibility": {
+    "eligible": "Yes",
+    "eligibility_probability": 0.87,
+    "interpretation": "Meets eligibility criteria"
+  },
+  "risk_assessment": {
+    "risk_score": 0.15,
+    "risk_level": "Low",
+    "risk_explanation": "Profile matches historical normal applicants",
+    "risk_detail": "Application data aligns with typical patterns..."
+  },
+  "rule_compliance": {
+    "rule_check": "Passed",
+    "passed_rules": [
+      "Annual income (₹100,000) is within the limit (₹200,000)",
+      "Age (22 years) is within the eligible range (17-30 years)",
+      ...
+    ],
+    "failed_rules": []
+  },
+  "contributing_factors": {
+    "positive_factors": [
+      "Very low annual income (below ₹1 lakh)...",
+      "Large family size (6 members)...",
+      "Belongs to SC (reserved category)...",
+      ...
+    ],
+    "negative_factors": []
+  }
+}
+
+
+MATERIAL 3 DESIGN SYSTEM USAGE
+==============================
+
+Color Coding:
+- Green/Tertiary: Approved, Positive, Success
+- Blue/Primary: Information, Navigation, Focus
+- Orange: Manual Review, Warning, Caution
+- Red/Error: Rejected, Negative, Critical
+
+Components:
+- SliverAppBar.large: Hero sections and app headers
+- FilledButton: Primary actions (Check Eligibility)
+- OutlinedButton: Secondary actions (Share)
+- Card: Content containers
+- LinearProgressIndicator: Status visualization
+- Material 3 Typography: Consistent text styling
+
+
+ACCESSIBILITY FEATURES
+======================
+
+1. Color-coded decisions with text labels (not color-only)
+2. Icons paired with labels
+3. Proper contrast ratios for readability
+4. Semantic HTML structure in responses
+5. Descriptive error messages
+6. Touch targets ≥ 48dp minimum
+7. Consistent navigation patterns
+8. Clear hierarchy with headers
+
+
+PERFORMANCE CONSIDERATIONS
+==========================
+
+1. HomePage uses FutureBuilder for async data loading
+2. Images optimized and lazy-loaded
+3. Lists use const constructors where possible
+4. Api_service caches calls (can be enhanced)
+5. Backend validates all inputs
+6. Error handling prevents crashes
+
+
+SECURITY NOTES
+==============
+
+1. No sensitive data stored locally
+2. CORS enabled on backend for frontend communication
+3. All input validation happens on backend
+4. ML models prevent direct manipulation
+5. Final decision logic is server-side (cannot be bypassed)
+
+
+FILES MODIFIED/CREATED
+======================
+
+NEW FILES:
+✓ backend/scholarship_config.py
+✓ flutter/compliance_app/lib/screens/home_page.dart
+✓ TESTING_GUIDE.txt
+✓ IMPLEMENTATION_SUMMARY.txt
+
+MODIFIED FILES:
+✓ backend/rule_engine.py
+✓ backend/app.py
+✓ flutter/compliance_app/lib/main.dart
+✓ flutter/compliance_app/lib/services/api_service.dart
+✓ flutter/compliance_app/lib/screens/result_page.dart
+
+NO CHANGES:
+- FormPage (still works as before)
+- Other backend models and utilities
+- pubspec.yaml (no new dependencies needed)

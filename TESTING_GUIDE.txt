@@ -1,0 +1,278 @@
+"""
+COMPREHENSIVE TESTING GUIDE
+============================
+
+Testing both Feature 1 (Explainable AI) and Feature 2 (Scholarship Homepage)
+
+PREREQUISITES
+=============
+1. Backend is running on http://10.107.220.181:5000
+2. Flutter app is running (emulator or device)
+3. All dependencies are installed
+
+FEATURE 2 TESTING: Scholarship Homepage
+========================================
+
+TEST 1: App Launch and Homepage Display
+--------
+Steps:
+1. Launch the Flutter app
+2. Observe the app starting with the HomePage (not FormPage)
+3. Verify that scholarship details are fetched from the backend
+
+Expected Results:
+- Hero section displays scholarship name and description
+- "Check Eligibility" button is visible and functional
+- All eligibility criteria sections load and display correctly
+- Fund coverage, required documents sections display properly
+
+Testing Points:
+✓ API call to /scholarship-details succeeds
+✓ Data is parsed correctly
+✓ All sections render without errors
+✓ Material 3 theming applies correctly
+
+
+TEST 2: Navigate to Form from Homepage
+-------
+Steps:
+1. Tap "Check Eligibility" button on homepage
+2. Verify navigation to FormPage
+3. Go back using Android back button or iOS swipe gesture
+4. Verify return to homepage
+
+Expected Results:
+- Navigation is smooth
+- Form page loads correctly
+- Back navigation returns to homepage
+
+
+FEATURE 1 TESTING: Explainable AI (Result Page)
+================================================
+
+TEST 3: Test with Multiple Scenarios
+-----
+
+SCENARIO A: Applica Approved (Low Risk, All Rules Pass)
+Input:
+- age: 22
+- annual_income: 100000 (low income → positive factor)
+- family_size: 6 (large family → positive factor)
+- institution_type: "Government"
+- category: "SC" (reserved category → positive factor)
+- land_owned: 0.5
+- previous_benefits: 0
+- education_level: "Undergraduate"
+- region_type: "Rural"
+- gender: "Female"
+- benefit_amount_last_year: 0
+
+Expected Result:
+- final_decision: "APPROVED"
+- Decision Summary Card: Shows "Congratulations!" message
+- positive_factors: Should include "Very low annual income", "Large family size", "Belongs to SC"
+- negative_factors: Should be empty or minimal
+- risk_level: "Low"
+- rule_compliance: All rules passed
+
+
+SCENARIO B: Application Rejected (Income and Land Exceed Limits)
+Input:
+- age: 25
+- annual_income: 250000 (exceeds limit → negative)
+- land_owned: 3.5 (exceeds limit)
+- family_size: 3
+- institution_type: "Government"
+- category: "General"
+- previous_benefits: 2
+- education_level: "Undergraduate"
+- region_type: "Urban"
+- gender: "Male"
+- benefit_amount_last_year: 15000
+
+Expected Result:
+- final_decision: "REJECTED (Rule Violation)"
+- Decision Summary Card: Shows rejection message
+- negative_factors: "Income exceeds", "Land ownership exceeds"
+- positive_factors: None or minimal
+- rule_compliance: Failed rules displayed
+  - "Income (₹250,000) exceeds the limit (₹200,000)"
+  - "Land owned (3.5 acres) exceeds the limit (2 acres)"
+
+
+SCENARIO C: Borderline Case (Approved but Manual Review due to High Risk)
+Input:
+- age: 28
+- annual_income: 180000 (close to limit → negative factor)
+- land_owned: 1.8 (close to limit)
+- family_size: 4
+- institution_type: "Aided"
+- category: "OBC"
+- previous_benefits: 2
+- education_level: "Postgraduate"
+- region_type: "Semi-Urban"
+- gender: "Female"
+- benefit_amount_last_year: 40000
+
+Expected Result:
+- final_decision: "MANUAL REVIEW"
+- Decision Summary Card: Shows "under review" message
+- positive_factors: "Belongs to OBC category"
+- negative_factors: "Income close to limit", "Multiple previous scholarships"
+- risk_level: "Medium" or "High"
+- risk_explanation: Explains the deviation from normal patterns
+
+
+RESULT PAGE SECTIONS TO VERIFY
+=============================
+
+For each test case, verify:
+
+1. Decision Summary Card (Top)
+   ✓ Displays correct decision message
+   ✓ Shows eligibility status (Yes/No)
+   ✓ Shows rule check status (Passed/Failed)
+   ✓ Uses correct colors (Green=Approved, Orange=Manual, Red=Rejected)
+
+2. Key Metrics Row
+   ✓ Displays eligibility probability as decimal (0.XX format)
+   ✓ Displays risk level with correct color coding
+   ✓ Shows risk score
+
+3. Risk Assessment Section
+   ✓ Displays risk_explanation message
+   ✓ Displays risk_detail explanation
+   ✓ Color-coded based on risk level
+
+4. Contributing Factors section
+   ✓ Positive factors prefixed with green ✅ icon
+   ✓ Negative factors prefixed with red ❌ icon
+   ✓ All factors are human-readable sentences
+   ✓ Factors are only shown if list is not empty
+
+5. Rule Compliance Section
+   ✓ Passed rules shown with green ✓ icon
+   ✓ Failed rules shown with red ✗ icon
+   ✓ Clear, specific rule violation messages
+   ✓ Section only shows if rules exist
+
+6. Info Card
+   ✓ Displays at bottom with education message
+   ✓ Explains basis of assessment
+
+7. Action Buttons
+   ✓ "Check Again" button returns to form
+   ✓ "Share" button works (currently shows info snackbar)
+
+
+BACKEND RESPONSE VALIDATION
+============================
+
+Verify the /predict response structure:
+
+{
+  "final_decision": "APPROVED|MANUAL REVIEW|REJECTED (Rule Violation)|REJECTED",
+  "decision_summary": {
+    "message": string,
+    "description": string
+  },
+  "eligibility": {
+    "eligible": "Yes|No",
+    "eligibility_probability": float,
+    "interpretation": string
+  },
+  "risk_assessment": {
+    "risk_score": float (0-1),
+    "risk_level": "Low|Medium|High",
+    "risk_explanation": string,
+    "risk_detail": string
+  },
+  "rule_compliance": {
+    "rule_check": "Passed|Failed",
+    "passed_rules": [string, ...],
+    "failed_rules": [string, ...]
+  },
+  "contributing_factors": {
+    "positive_factors": [string, ...],
+    "negative_factors": [string, ...]
+  }
+}
+
+
+TEST 4: Test Error Handling
+--------
+Steps:
+1. Stop the backend server
+2. Try to check eligibility from form
+3. Observe error message in snackbar
+4. Try to access homepage (should show error with retry button)
+5. Restart backend and tap retry
+
+Expected Results:
+✓ Appropriate error messages displayed
+✓ No app crashes
+✓ Retry functionality works
+
+
+DEBUGGING CHECKLIST
+===================
+
+If tests fail:
+
+1. Check Network Connection
+   - Verify backend is running: curl http://10.107.220.181:5000/scholarship-details
+   - Check Firebase console for network errors
+
+2. Check Backend Logs
+   - Look for Python errors in terminal running Flask
+   - Verify imports are working: check scholarship_config.py and rule_engine.py
+
+3. Check Flutter Logs
+   - Run: flutter logs or flutter run -v
+   - Look for JSON parsing errors
+   - Verify all keys are being accessed safely (using null coalescing)
+
+4. Specific Issues:
+   - "Failed to load scholarship details": Backend not responding
+   - Empty sections in result: Fields might be null, check response structure
+   - Styling issues: Check colorScheme usage is consistent
+   - Navigation errors: Verify import statements in all pages
+
+5. Common Fixes:
+   - Run: flutter clean && flutter pub get
+   - Rebuild: flutter run --no-build-cache
+   - Hot restart: Press R in Flutter terminal
+   - Restart Dart analysis server in VS Code
+
+
+REFERENCE: DATA MAPPING
+=======================
+
+Form Fields → Backend Fields:
+- age → age
+- income → annual_income
+- family → family_size
+- land → land_owned
+- prevBenefits → previous_benefits
+- lastAmount → benefit_amount_last_year
+- gender → gender
+- education → education_level
+- institution → institution_type
+- category → category
+- region → region_type
+
+
+COMPLETION CRITERIA
+===================
+
+Both features are complete when:
+
+✓ Homepage loads with all scholarship details
+✓ Navigation between pages works smoothly
+✓ Result page displays all explanation sections
+✓ Positive and negative factors are explained clearly
+✓ Rule violations are specifically identified
+✓ Risk assessment provides interpretable explanations
+✓ All sections handle null values gracefully
+✓ Error handling works for network failures
+✓ Material 3 theming is consistent throughout

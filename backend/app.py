@@ -4,7 +4,8 @@ import torch
 import torch.nn as nn
 import joblib
 from pytorch_tabular import TabularModel
-from rule_engine import check_rules
+from rule_engine import check_rules, check_rules_with_explanation, get_risk_explanation, get_decision_message
+from scholarship_config import get_scholarship_details
 
 from flask_cors import CORS
 
@@ -53,10 +54,26 @@ autoencoder.load_state_dict(torch.load("ml_models/autoencoder.pth"))
 autoencoder.eval()
 
 # =========================
-# 3. Prediction API
+# 3. Scholarship Details API
+# =========================
+@app.route("/scholarship-details", methods=["GET"])
+def scholarship_details():
+    """
+    Returns centralized scholarship configuration for frontend
+    Ensures consistency between backend rules and frontend display
+    """
+    return jsonify(get_scholarship_details())
+
+
+# =========================
+# 4. Prediction API
 # =========================
 @app.route("/predict", methods=["POST"])
 def predict():
+    """
+    Enhanced prediction endpoint with Explainable AI
+    Returns structured explanations for the decision
+    """
     data = request.json
     df = pd.DataFrame([data])
 
@@ -94,7 +111,11 @@ def predict():
     else:
         risk_level = "Low"
 
-    rule_passed, rule_reasons = check_rules(data)
+    # ---------- Enhanced Rule Checking with Explanations ----------
+    rule_result = check_rules_with_explanation(data)
+    rule_passed = rule_result["rule_passed"]
+    
+    # Determine Final Decision
     if not rule_passed:
         final_decision = "REJECTED (Rule Violation)"
     elif eligible == 1 and risk_level == "Low":
@@ -104,20 +125,50 @@ def predict():
     else:
         final_decision = "REJECTED"
 
+    # Get human-readable messages
+    risk_explanation = get_risk_explanation(risk_level)
+    decision_message = get_decision_message(final_decision)
 
-    return jsonify({
-    "eligible": "Yes" if eligible == 1 else "No",
-    "eligibility_probability": round(probability, 2),
-    "risk_score": round(risk_score, 2),
-    "risk_level": risk_level,
-    "rule_check": "Passed" if rule_passed else "Failed",
-    "rule_reasons": rule_reasons,
-    "final_decision": final_decision
-})
+    # Build comprehensive response
+    response = {
+        # ===== Basic Decision =====
+        "final_decision": final_decision,
+        "decision_summary": decision_message,
+        
+        # ===== Eligibility Section =====
+        "eligibility": {
+            "eligible": "Yes" if eligible == 1 else "No",
+            "eligibility_probability": round(probability, 2),
+            "interpretation": "Meets eligibility criteria" if eligible == 1 else "Does not meet eligibility criteria"
+        },
+        
+        # ===== Risk Assessment Section =====
+        "risk_assessment": {
+            "risk_score": round(risk_score, 2),
+            "risk_level": risk_level,
+            "risk_explanation": risk_explanation["message"],
+            "risk_detail": risk_explanation["detail"]
+        },
+        
+        # ===== Rule Compliance Section =====
+        "rule_compliance": {
+            "rule_check": "Passed" if rule_passed else "Failed",
+            "passed_rules": rule_result["passed_reasons"],
+            "failed_rules": rule_result["failed_reasons"]
+        },
+        
+        # ===== Contributing Factors (Explainability) =====
+        "contributing_factors": {
+            "positive_factors": rule_result["positive_factors"],
+            "negative_factors": rule_result["negative_factors"]
+        }
+    }
+
+    return jsonify(response)
 
 
 # =========================
-# 4. Run Server
+# 5. Run Server
 # =========================
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
